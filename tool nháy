@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LC79 MINI MENU</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: #000; overflow: hidden; height: 100vh; }
+
+        /* Nền Game */
+        .game-view { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* Menu Nhỏ Gọn (Compact Mode) */
+        .tool-mini {
+            position: fixed;
+            top: 15%; left: 50%; transform: translateX(-50%);
+            z-index: 9999; display: flex; align-items: center; justify-content: space-between;
+            background: linear-gradient(to bottom, #ffcc33, #ff5722); 
+            width: 280px; /* Thu nhỏ chiều rộng [cite: 7] */
+            height: 85px; /* Chiều cao cố định gọn gàng */
+            padding: 10px 15px;
+            border-radius: 25px; /* Bo tròn vừa phải [cite: 9] */
+            border: 3px solid #fff; /* Viền trắng dày đặc trưng [cite: 10] */
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+            cursor: move;
+            touch-action: none; /* Hỗ trợ di chuyển trên mobile */
+            user-select: none;
+        }
+
+        /* Nút đóng X nhỏ gọn [cite: 12] */
+        .x-close { 
+            position: absolute; 
+            top: 5px; right: 12px; 
+            color: #000; font-size: 18px; font-weight: bold; 
+            cursor: pointer; opacity: 0.6;
+        }
+
+        /* Cụm Tài & Xỉu [cite: 14] */
+        .side-box { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px; }
+        .side-box span { 
+            color: #000; font-size: 18px; font-weight: 900; 
+            text-transform: uppercase;
+        }
+        
+        /* Đèn nháy nhỏ lại [cite: 16] */
+        .circle-light { 
+            width: 35px; height: 35px; 
+            border-radius: 50%; 
+            border: 2px solid rgba(255,255,255,0.5); 
+            background: rgba(0,0,0,0.2); 
+            transition: 0.3s;
+        }
+
+        .light-green { --color-glow: #00ff00; }
+        .light-red { --color-glow: #ff0000; }
+
+        /* Logo giữa [cite: 33] */
+        .mid-box { display: flex; flex-direction: column; align-items: center; flex: 1; }
+        .logo-img { width: 60px; height: auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        #phien_id { 
+            color: #fff; font-size: 11px; font-weight: bold; 
+            margin-top: 2px; background: rgba(0,0,0,0.6);
+            padding: 1px 6px; border-radius: 8px;
+        }
+
+        /* Hiệu ứng nháy [cite: 25, 26] */
+        .active-blink {
+            opacity: 1 !important;
+            background: var(--color-glow) !important;
+            box-shadow: 0 0 15px var(--color-glow);
+            animation: pulse-mini 0.7s infinite alternate;
+            border-color: #fff;
+        }
+
+        @keyframes pulse-mini {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        /* Nút reload [cite: 29] */
+        .extra-btns { position: fixed; bottom: 20px; right: 20px; z-index: 10000; }
+        .btn-circle { 
+            width: 40px; height: 40px; border-radius: 50%; 
+            background: #fff; color: #ff5722; border: 2px solid #ff5722;
+            display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-view">
+        <iframe src="https://lc79b.bet/"></iframe>
+    </div>
+
+    <div class="tool-mini" id="dragTool">
+        <div class="x-close" onclick="this.parentElement.style.display='none'">×</div>
+        
+        <div class="side-box">
+            <span>Tài</span>
+            <div id="dot_tai" class="circle-light light-green"></div>
+        </div>
+
+        <div class="mid-box">
+            <img src="https://i.postimg.cc/Xvwzw7fT/3E497BE2-D59F-46D3-BCCF-FDC2E3A9929C.png" alt="LC79" class="logo-img">
+            <div id="phien_id">#WAIT...</div>
+        </div>
+
+        <div class="side-box">
+            <span>Xỉu</span>
+            <div id="dot_xiu" class="circle-light light-red"></div>
+        </div>
+    </div>
+
+    <div class="extra-btns">
+        <div class="btn-circle" onclick="location.reload()"><i class="fas fa-sync-alt"></i></div>
+    </div>
+
+    <script>
+        const API_URL = "https://api-lc79-md5-thanhnhan-vip.onrender.com/api";
+        const PROXY = "https://api.allorigins.win/get?url=";
+        let lastP = "";
+
+        async function updateVIP() {
+            try {
+                const r = await fetch(`${PROXY}${encodeURIComponent(API_URL)}&t=${Date.now()}`);
+                const j = await r.json();
+                const d = JSON.parse(j.contents);
+
+                if (d && d.phien) {
+                    document.getElementById("phien_id").innerText = "#" + (parseInt(d.phien) + 1);
+                    if (d.phien !== lastP) {
+                        lastP = d.phien;
+                        const tai = document.getElementById("dot_tai");
+                        const xiu = document.getElementById("dot_xiu");
+                        const kq = d.du_doan.toUpperCase();
+                        tai.classList.remove("active-blink");
+                        xiu.classList.remove("active-blink");
+
+                        if (kq.includes("TAI") || kq.includes("TÀI")) {
+                            tai.classList.add("active-blink");
+                        } else {
+                            xiu.classList.add("active-blink");
+                        }
+                    }
+                }
+            } catch (e) { console.log("API Error"); }
+        }
+
+        // Logic Kéo Thả Di Chuyển [cite: 43, 44]
+        const tool = document.getElementById("dragTool");
+        let isDragging = false;
+        let startX, startY, initialLeft, initialTop;
+
+        const startDrag = (e) => {
+            isDragging = true;
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            startX = clientX;
+            startY = clientY;
+            initialLeft = tool.offsetLeft;
+            initialTop = tool.offsetTop;
+            tool.style.transition = 'none';
+        };
+
+        const onDrag = (e) => {
+            if (!isDragging) return;
+            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+            tool.style.left = (initialLeft + dx) + 'px';
+            tool.style.top = (initialTop + dy) + 'px';
+            tool.style.transform = "none";
+        };
+
+        const stopDrag = () => isDragging = false;
+
+        tool.addEventListener('mousedown', startDrag);
+        tool.addEventListener('touchstart', startDrag, { passive: true });
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('touchmove', onDrag, { passive: false });
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchend', stopDrag);
+
+        setInterval(updateVIP, 1500);
+        updateVIP();
+    </script>
+</body>
+</html>
